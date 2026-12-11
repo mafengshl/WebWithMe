@@ -13,6 +13,7 @@ import type { FontSelectionConfig } from "../types/fontConfig";
  * - selected 中的非 "system" 值
  * - bannerTitleFont / bannerSubtitleFont / navbarTitleFont 区域覆盖
  * - codeFont 代码块字体
+ * - subsetFonts 中登记的本地字体（即使没被 selected 引用，也允许页面独立区域如 footer banner 使用）
  *
  * @returns 去重后的 CSS 变量名集合（如 "--font-inter"）
  */
@@ -34,6 +35,13 @@ export function collectUsedFontCssVars(
 	if (config.bannerSubtitleFont) used.add(config.bannerSubtitleFont);
 	if (config.navbarTitleFont) used.add(config.navbarTitleFont);
 	if (config.codeFont) used.add(config.codeFont);
+
+	// 子集化配置里登记的本地字体也需要被加载 — 供 footer banner 等独立区域使用
+	if (config.subsetFonts) {
+		for (const cssVar of Object.keys(config.subsetFonts)) {
+			if (cssVar && !cssVar.startsWith("--font-banner")) used.add(cssVar);
+		}
+	}
 
 	return used;
 }

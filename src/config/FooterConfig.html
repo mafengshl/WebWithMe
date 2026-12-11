@@ -2,3 +2,58 @@
 	你可以在这个文件中使用HTML内容自定义网站底部的footer
 	You can use html to customize the footer at the bottom of the website in this file. 
 -->
+
+<style>
+	/* 底部巨型字母 banner：canvas 负责绘制与扭曲，fallback 仅作无 JS 时的兜底 */
+	.footer-distortion {
+		position: relative;
+		width: 100%;
+		height: clamp(140px, 20vw, 280px);
+		overflow: hidden;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		pointer-events: none;
+		user-select: none;
+	}
+
+	.footer-distortion-canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.footer-distortion-fallback {
+		font-family: var(
+			--font-zcool-kuaile,
+			"ZCOOL KuaiLe",
+			system-ui,
+			-apple-system,
+			"Segoe UI",
+			Roboto,
+			"Helvetica Neue",
+			Arial,
+			sans-serif
+		);
+		font-size: clamp(90px, 17vw, 230px);
+		font-weight: 900;
+		line-height: 1;
+		letter-spacing: -0.03em;
+		color: #1a1a1a;
+		opacity: 0.92;
+	}
+
+	:root.dark .footer-distortion-fallback {
+		color: #f5f9fe;
+		opacity: 0.35;
+	}
+</style>
+
+<div class="footer-distortion" data-footer-distortion data-word="SUSU">
+	<span class="footer-distortion-fallback">SUSU</span>
+	<canvas
+		class="footer-distortion-canvas"
+		data-footer-distortion-canvas
+		aria-hidden="true"></canvas>
+</div>

@@ -4,10 +4,10 @@ import type { SakuraConfig } from "../types/effectsConfig";
 
 export const sakuraConfig: SakuraConfig = {
 	// 是否启用樱花特效
-	enable: false,
+	enable: true,
 
 	// 樱花数量
-	sakuraNum: 21,
+	sakuraNum: 10,
 
 	// 樱花越界限制次数，-1为无限循环
 	limitTimes: -1,
@@ -15,15 +15,15 @@ export const sakuraConfig: SakuraConfig = {
 	// 樱花尺寸
 	size: {
 		// 樱花最小尺寸倍数
-		min: 0.5,
+		min: 0.3,
 		// 樱花最大尺寸倍数
-		max: 1.1,
+		max: 0.8,
 	},
 
 	// 樱花不透明度
 	opacity: {
 		// 樱花最小不透明度
-		min: 0.3,
+		min: 0.5,
 		// 樱花最大不透明度
 		max: 0.9,
 	},

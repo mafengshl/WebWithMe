@@ -87,3 +87,190 @@ try {
 		</div>
 	</div>
 </footer>
+
+<script>
+	// 底部巨型字母扭曲动效
+	// 原理：单词先绘制到离屏 canvas，再按水平切片逐条绘制到可见 canvas，
+	// 每条切片按「正弦波 + 指针距离高斯衰减」做水平位移，形成液体扭曲感。
+	let destroyFooterDistortion: (() => void) | null = null;
+
+	function initFooterDistortion(): void {
+		destroyFooterDistortion?.();
+		destroyFooterDistortion = null;
+
+		const wrap = document.querySelector<HTMLElement>(
+			"[data-footer-distortion]",
+		);
+		const canvas = wrap?.querySelector<HTMLCanvasElement>(
+			"[data-footer-distortion-canvas]",
+		);
+		if (!wrap || !canvas) return;
+
+		const ctx = canvas.getContext("2d");
+		const off = document.createElement("canvas");
+		const offCtx = off.getContext("2d");
+		if (!ctx || !offCtx) return;
+
+		const fallback = wrap.querySelector<HTMLElement>(
+			".footer-distortion-fallback",
+		);
+		const word =
+			wrap.dataset.word ||
+			fallback?.textContent?.trim() ||
+			"TRAE";
+		// 首选站酷快乐体（与 trae 底部视觉风格一致的粗体 banner 字），
+		// 降级到系统黑体。从 CSS 变量读 Astro Font API 注入的 @font-face family。
+		const BASELINE_STACK =
+			'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+		function resolveFontFamily(): string {
+			const known = ["--font-zcool-kuaile", "--font-banner-title", "--font-inter"];
+			for (const varName of known) {
+				const v = getComputedStyle(document.documentElement)
+					.getPropertyValue(varName)
+					.trim();
+				// CSS 变量可能是 `var(--font-zcool-kuaile, inherit)` 这种回退形式，
+				// 我们需要的是最终注入的 family 名，跳过这种占位值。
+				if (v && !v.startsWith("var(") && v !== "inherit") return v;
+			}
+			return BASELINE_STACK;
+		}
+		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+		let dpr = 1;
+		let rafId = 0;
+		let disposed = false;
+		const pointer = { y: 0, active: false };
+
+		const isDark = (): boolean =>
+			document.documentElement.classList.contains("dark");
+
+		function drawText(): void {
+			if (!off.width || !off.height) return;
+			const family = resolveFontFamily();
+			const sizeRef = 200;
+			offCtx!.font = `900 ${sizeRef}px ${family}`;
+			const measured = offCtx!.measureText(word).width || sizeRef;
+			const size = Math.min(
+				sizeRef * ((off.width * 0.96) / measured),
+				off.height * 1.15,
+			);
+			offCtx!.font = `900 ${size}px ${family}`;
+			offCtx!.clearRect(0, 0, off.width, off.height);
+			offCtx!.textAlign = "center";
+			offCtx!.textBaseline = "middle";
+			offCtx!.fillStyle = isDark() ? "#f5f9fe" : "#1a1a1a";
+			offCtx!.globalAlpha = isDark() ? 0.35 : 0.92;
+			offCtx!.fillText(word, off.width / 2, off.height / 2);
+			offCtx!.globalAlpha = 1;
+			// canvas 接管后隐藏静态兜底文字，避免重影
+			if (fallback) fallback.style.visibility = "hidden";
+		}
+
+		function resize(): void {
+			const rect = canvas!.getBoundingClientRect();
+			if (!rect.width || !rect.height) return;
+			dpr = Math.min(window.devicePixelRatio || 1, 2);
+			canvas!.width = Math.round(rect.width * dpr);
+			canvas!.height = Math.round(rect.height * dpr);
+			off.width = canvas!.width;
+			off.height = canvas!.height;
+			drawText();
+			render(0);
+		}
+
+		function render(time: number): void {
+			if (disposed) return;
+			const cw = canvas!.width;
+			const ch = canvas!.height;
+			if (!cw || !ch) return;
+
+			const slice = Math.max(2, Math.round(3 * dpr));
+			const phase = time * 0.0016;
+			ctx!.clearRect(0, 0, cw, ch);
+
+			for (let y = 0; y < ch; y += slice) {
+				// 常态微幅起伏，指针靠近时按距离增强
+				let amp = 0.55 * dpr;
+				if (pointer.active) {
+					const d = y + slice / 2 - pointer.y;
+					const sigma = ch * 0.28;
+					amp += 15 * dpr * Math.exp(-(d * d) / (2 * sigma * sigma));
+				}
+				const dx =
+					Math.sin(y / (30 * dpr) + phase) * amp * 0.85 +
+					Math.sin(y / (9 * dpr) - phase * 1.8) * amp * 0.3;
+				ctx!.drawImage(off, 0, y, cw, slice, dx, y, cw, slice);
+			}
+
+			if (!reduced) rafId = requestAnimationFrame(render);
+		}
+
+		function stop(): void {
+			if (rafId) cancelAnimationFrame(rafId);
+			rafId = 0;
+		}
+
+		function start(): void {
+			if (!rafId && !reduced) rafId = requestAnimationFrame(render);
+		}
+
+		function onPointerMove(event: PointerEvent): void {
+			const rect = canvas!.getBoundingClientRect();
+			const near =
+				event.clientY > rect.top - rect.height * 0.8 &&
+				event.clientY < rect.bottom + rect.height * 1.2 &&
+				event.clientX > rect.left - rect.width * 0.5 &&
+				event.clientX < rect.right + rect.width * 0.5;
+			pointer.active = near;
+			if (near) pointer.y = (event.clientY - rect.top) * dpr;
+		}
+
+		const ro = new ResizeObserver(() => resize());
+		ro.observe(canvas);
+
+		// 离开视口时停掉 rAF，避免空转
+		const io = new IntersectionObserver(
+			(entries) => {
+				if (entries[0]?.isIntersecting) start();
+				else stop();
+			},
+			{ rootMargin: "200px" },
+		);
+		io.observe(wrap);
+
+		const mo = new MutationObserver(() => drawText());
+		mo.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ["class"],
+		});
+
+		window.addEventListener("pointermove", onPointerMove, { passive: true });
+
+		resize();
+		start();
+
+		// 等待自定义字体加载完成后重绘一次 canvas：
+		// Astro Font API 用 display: "swap" 允许先画再切换字体，
+		// 但 canvas drawText 不会感知 @font-face 异步加载，必须主动重绘。
+		if (document.fonts && typeof document.fonts.ready !== "undefined") {
+			document.fonts.ready.then(() => {
+				if (!disposed) {
+					drawText();
+					render(performance.now());
+				}
+			});
+		}
+
+		destroyFooterDistortion = () => {
+			disposed = true;
+			stop();
+			ro.disconnect();
+			io.disconnect();
+			mo.disconnect();
+			window.removeEventListener("pointermove", onPointerMove);
+		};
+	}
+
+	document.addEventListener("astro:page-load", initFooterDistortion);
+	if (document.readyState !== "loading") initFooterDistortion();
+</script>

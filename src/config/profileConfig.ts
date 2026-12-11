@@ -6,13 +6,13 @@ export const profileConfig: ProfileConfig = {
 	// 1. public 目录（以 "/" 开头，不优化）："/assets/images/avatar.webp"
 	// 2. src 目录（不以 "/" 开头，自动优化但会增加构建时间，推荐）："assets/images/avatar.webp"
 	// 3. 远程 URL："https://example.com/avatar.jpg"
-	avatar: "assets/images/avatar.avif",
+	avatar: "/assets/images/pixel-cat-preview.gif",
 
 	// 名字
-	name: "XiaYe",
+	name: "SUSU",
 
 	// 个人签名
-	bio: "Hello, I'm XiaYe.",
+	//bio: "Hello, I'm SUSU.",
 
 	// 链接配置
 	// 已经预装的图标集：fa7-brands，fa7-regular，fa7-solid，material-symbols，simple-icons
@@ -25,15 +25,15 @@ export const profileConfig: ProfileConfig = {
 			name: "GitHub",
 			icon: "fa7-brands:github",
 			url: "https://github.com/CuteLeaf",
-			showName: false,
+			showName: true,
 		},
 		{
 			name: "Email",
 			icon: "fa7-solid:envelope",
 			url: "mailto:xiaye@msn.com",
-			showName: false,
+			showName: true,
 		},
-		{
+		/*{
 			name: "RSS",
 			icon: "fa7-solid:rss",
 			url: "/rss/",
@@ -44,6 +44,6 @@ export const profileConfig: ProfileConfig = {
 			icon: "fa7-solid:atom",
 			url: "/atom/",
 			showName: false,
-		},
+		},*/
 	],
 };

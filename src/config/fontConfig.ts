@@ -31,9 +31,10 @@ export const fontsList: FontDefinition[] = [
 		name: "Zen Maru Gothic",
 		cssVariable: "--font-zen-maru-gothic",
 		provider: "fontsource",
-		weights: ["300", "400", "500", "600", "700"],
+		weights: ["300", "400", "500", "700", "900"],
 		styles: ["normal"],
-		subsets: ["latin", "cyrillic"],
+		// 必须带 japanese，否则不含中日文字形，中文会回退到系统字体
+		subsets: ["latin", "japanese"],
 		fallbacks: ["sans-serif"],
 	},
 	{
@@ -63,6 +64,16 @@ export const fontsList: FontDefinition[] = [
 			"monospace",
 		],
 	},
+	{
+  		name: "Noto Serif JP",
+  		cssVariable: "--font-noto-serif-jp",
+ 		provider: "fontsource",              // 或 "google"
+  		weights: ["400", "700"],
+  		styles: ["normal"],
+  		subsets: ["latin", "japanese"],      // 日文字体必须带 japanese
+  		fallbacks: ["serif"],
+  		display: "swap",	
+     },
 	// ─── 本地字体示例 ───
 	// 使用步骤：
 	// 1. 将 TTF/OTF/WOFF2 字体文件放在 public/assets/fonts/ 目录下
@@ -81,6 +92,40 @@ export const fontsList: FontDefinition[] = [
 		},
 		fallbacks: ["sans-serif"],
 	},
+	// ─── 站酷小薇体（替代「汉仪程行简」，用于全局正文）───
+	{
+		name: "ZCOOL XiaoWei",
+		cssVariable: "--font-zcool-xiaowei",
+		provider: "local",
+		options: {
+			variants: [
+				{
+					src: ["./public/assets/fonts/ZCOOLXiaoWei-Regular.woff2"],
+					weight: "400",
+					style: "normal",
+				},
+			],
+		},
+		fallbacks: ["system-ui", "sans-serif"],
+		display: "swap",
+	},
+	// ─── 站酷快乐体（替代「汉仪迪升英雄体W」，用于主页横幅主标题）───
+	{
+		name: "ZCOOL KuaiLe",
+		cssVariable: "--font-zcool-kuaile",
+		provider: "local",
+		options: {
+			variants: [
+				{
+					src: ["./public/assets/fonts/ZCOOLKuaiLe-Regular.woff2"],
+					weight: "400",
+					style: "normal",
+				},
+			],
+		},
+		fallbacks: ["sans-serif"],
+		display: "swap",
+	},
 ];
 
 // ─── 字体选择与区域覆盖 ─────────────────────────────────────
@@ -89,16 +134,16 @@ export const fontConfig: FontSelectionConfig = {
 	enable: true,
 	// 当前选择的字体 CSS 变量名（对应上方 fonts 中的 cssVariable）
 	// 使用 "system" 表示系统字体（不加载任何自定义字体）
-	selected: ["system"],
+	selected: ["--font-noto-serif-jp"],
 
 	// 各区域独立字体设置（填写上方 fonts 中的 cssVariable，留空则使用全局 selected 字体）
 	// 例如：bannerTitleFont: "--font-inter", 表示主页横幅主标题使用 Inter 字体
 	// 主页横幅主标题字体
-	bannerTitleFont: "--font-zen-maru-gothic",
+	bannerTitleFont: "--font-zcool-xiaowei",
 	// 主页横幅副标题字体
-	bannerSubtitleFont: "--font-inter",
+	bannerSubtitleFont: "--font-zcool-xiaowei",
 	// 导航栏标题字体
-	navbarTitleFont: "",
+	navbarTitleFont: "--font-noto-serif-jp",
 	// 代码块字体（用于代码高亮和等宽字体场景）
 	codeFont: "--font-jetbrains-mono",
 
@@ -107,6 +152,12 @@ export const fontConfig: FontSelectionConfig = {
 	subsetFonts: {
 		"--font-greatvibes": {
 			// 额外包含的字符
+			extraChars: "",
+		},
+		"--font-zcool-xiaowei": {
+			extraChars: "",
+		},
+		"--font-zcool-kuaile": {
 			extraChars: "",
 		},
 	},
